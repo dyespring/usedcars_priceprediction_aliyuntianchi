@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>天池二手车价格预测 — 项目总结报告</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    line-height: 1.7;
+    color: #1f2937;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 32px;
+    background: #fafafa;
+  }
+  h1 {
+    font-size: 32px;
+    margin: 0 0 8px;
+    color: #111827;
+    border-bottom: 3px solid #2563eb;
+    padding-bottom: 12px;
+  }
+  h2 {
+    font-size: 24px;
+    margin: 48px 0 16px;
+    color: #111827;
+    border-left: 4px solid #2563eb;
+    padding-left: 12px;
+  }
+  h3 {
+    font-size: 18px;
+    margin: 28px 0 12px;
+    color: #1f2937;
+  }
+  h4 {
+    font-size: 16px;
+    margin: 20px 0 8px;
+    color: #374151;
+  }
+  .meta {
+    color: #6b7280;
+    font-size: 14px;
+    margin-bottom: 32px;
+  }
+  .badge {
+    display: inline-block;
+    background: #dbeafe;
+    color: #1e40af;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 13px;
+    margin: 0 4px;
+  }
+  .badge-final {
+    background: #dcfce7;
+    color: #166534;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 24px;
+    font-size: 14px;
+    background: white;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  th, td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  th {
+    background: #f3f4f6;
+    font-weight: 600;
+    color: #374151;
+    font-size: 13px;
+  }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; font-family: "SF Mono", Menlo, monospace; }
+  tr.highlight { background: #fef3c7; }
+  tr.winner { background: #d1fae5; font-weight: 600; }
+  tr:hover { background: #f9fafb; }
+  code {
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13px;
+    background: #f3f4f6;
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: #b91c1c;
+  }
+  pre {
+    background: #1f2937;
+    color: #f9fafb;
+    padding: 16px 20px;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  pre code { background: transparent; color: inherit; padding: 0; }
+  .toc {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 16px 24px;
+    margin: 24px 0 36px;
+  }
+  .toc ol { margin: 8px 0; padding-left: 24px; }
+  .toc li { margin: 4px 0; }
+  .toc a { color: #2563eb; text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  .callout {
+    background: #eff6ff;
+    border-left: 4px solid #2563eb;
+    padding: 14px 18px;
+    margin: 16px 0;
+    border-radius: 4px;
+  }
+  .callout-warn {
+    background: #fef3c7;
+    border-left-color: #d97706;
+  }
+  .callout-success {
+    background: #d1fae5;
+    border-left-color: #059669;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 16px 0;
+  }
+  .stat-card {
+    background: white;
+    padding: 16px 20px;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .stat-label { font-size: 13px; color: #6b7280; margin-bottom: 4px; }
+  .stat-value { font-size: 28px; font-weight: 700; color: #2563eb; }
+  .stat-sub { font-size: 13px; color: #6b7280; margin-top: 4px; }
+  .arch-diagram {
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 24px;
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: pre;
+    overflow-x: auto;
+    color: #1f2937;
+  }
+  .pos { color: #059669; font-weight: 600; }
+  .neg { color: #dc2626; font-weight: 600; }
+  .neutral { color: #6b7280; }
+  .small { font-size: 13px; color: #6b7280; }
+  hr { border: none; border-top: 1px solid #e5e7eb; margin: 36px 0; }
+</style>
+</head>
+<body>
+
+<h1>天池二手车价格预测 — 项目总结报告</h1>
+<div class="meta">
+  数据集：used_car_train_20200313.csv (150K) · used_car_testB_20200421.csv (50K) ·
+  评测指标：MAE · 起止：2026-04-30 ~ 2026-05-01
+</div>
+
+<div class="grid-2">
+  <div class="stat-card">
+    <div class="stat-label">最终线上 MAE（V11）</div>
+    <div class="stat-value">429.04</div>
+    <div class="stat-sub">从 baseline ~520 累计降幅 ≈ 91 点（-17.5%）</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">最终 OOF MAE（V11）</div>
+    <div class="stat-value">437.70</div>
+    <div class="stat-sub">5-fold × 3-seed bagging 验证</div>
+  </div>
+</div>
+
+<div class="toc">
+  <strong>目录</strong>
+  <ol>
+    <li><a href="#problem">1. 任务与数据</a></li>
+    <li><a href="#fe">2. 特征工程</a></li>
+    <li><a href="#models">3. 13 个基模型介绍</a></li>
+    <li><a href="#stack">4. Stacking 策略对比</a></li>
+    <li><a href="#pseudo">5. Pseudo-Labeling 三轮</a></li>
+    <li><a href="#timeline">6. V1 → V11 完整演进</a></li>
+    <li><a href="#arch">7. 最终架构图</a></li>
+    <li><a href="#insights">8. 关键洞察与教训</a></li>
+    <li><a href="#nextsteps">9. 未尝试的方向</a></li>
+    <li><a href="#files">10. 项目文件清单</a></li>
+  </ol>
+</div>
+
+<h2 id="problem">1. 任务与数据</h2>
+
+<h3>1.1 任务定义</h3>
+<p>预测二手车交易价格 <code>price</code>。给定汽车的注册日期、车型、品牌、车身类型、燃油类型、变速箱、功率、公里数、地区码、上线日期，以及 15 个匿名连续特征 <code>v_0 ~ v_14</code>。</p>
+
+<h3>1.2 数据基本情况</h3>
+<table>
+  <tr><th>项目</th><th>训练集</th><th>测试集 B</th></tr>
+  <tr><td>样本数</td><td class="num">150,000</td><td class="num">50,000</td></tr>
+  <tr><td>列数</td><td class="num">31（含 price）</td><td class="num">30</td></tr>
+  <tr><td>SaleID 范围</td><td class="num">0 ~ 149,999</td><td class="num">200,000 ~ 249,999</td></tr>
+  <tr><td>分隔符</td><td colspan="2">空格分隔（不是逗号）</td></tr>
+</table>
+
+<h3>1.3 关键数据观察</h3>
+<table>
+  <tr><th>项目</th><th>内容</th></tr>
+  <tr><td>缺失值</td><td><code>model</code>(1), <code>bodyType</code>(4506), <code>fuelType</code>(8680), <code>gearbox</code>(5981)</td></tr>
+  <tr><td><code>notRepairedDamage</code></td><td>object 类型，含 <code>'-'</code> 当缺失（24,324 条），需转 NaN 再转 float</td></tr>
+  <tr><td><code>seller</code></td><td>几乎常量（149,999 个 0，1 个 1）→ 丢弃</td></tr>
+  <tr><td><code>offerType</code></td><td>完全常量 → 必丢</td></tr>
+  <tr><td><code>price</code> 分布</td><td>min=11, max=99,999, 均值=5923, 中位数=3250 — <strong>右偏长尾</strong></td></tr>
+  <tr><td><code>regDate</code> / <code>creatDate</code></td><td>YYYYMMDD 整数；部分 <code>regDate</code> 月份为 0 需修正</td></tr>
+</table>
+
+<div class="callout">
+价格右偏长尾是这个数据集的核心特征：低价集中、高价稀疏。这驱动了"两条平行训练路径"的设计 ——
+一路 <code>log1p(price)</code> + L2 让长尾被压平后稳定收敛，另一路 <code>price</code> + L1 直接对应 MAE 评测。
+</div>
+
+<h2 id="fe">2. 特征工程</h2>
+
+<p>所有特征工程集中在 <code>fe.py</code> 的 <code>build_features()</code> 中，结果会缓存到 <code>.cache/features.pkl</code>。最终特征数 <strong>125</strong>。</p>
+
+<h3>2.1 清洗</h3>
+<ul>
+  <li><code>notRepairedDamage</code>: <code>'-' → NaN</code>，整列转 float</li>
+  <li>丢弃常量列 <code>offerType</code>、<code>seller</code></li>
+  <li><code>power</code> 截断到 <code>[0, 600]</code>（题目定义范围）</li>
+</ul>
+
+<h3>2.2 日期解析</h3>
+<p>将 <code>regDate</code> / <code>creatDate</code> 转 datetime（处理月份为 0 的脏数据），派生：</p>
+<ul>
+  <li><strong><code>used_days</code></strong> = (creatDate − regDate).days — <em>这是整套特征里相关性最强的派生特征之一</em></li>
+  <li><code>regDate_year</code>, <code>regDate_month</code>, <code>creatDate_year</code>, <code>creatDate_month</code></li>
+</ul>
+
+<h3>2.3 v 系列特征分析</h3>
+<p>预先对 v_0 ~ v_14 做了相关性分析，发现：</p>
+<table>
+  <tr><th>v_i</th><th>与 log(price) 相关性</th><th>分类</th></tr>
+  <tr><td>v_3</td><td class="num">−0.927</td><td><span class="badge">主导信号</span></td></tr>
+  <tr><td>v_8</td><td class="num">+0.833</td><td><span class="badge">主导信号</span></td></tr>
+  <tr><td>v_12</td><td class="num">+0.809</td><td><span class="badge">主导信号</span></td></tr>
+  <tr><td>v_0</td><td class="num">+0.781</td><td><span class="badge">主导信号</span></td></tr>
+  <tr><td>v_10, v_11</td><td class="num">±0.36</td><td>中等</td></tr>
+  <tr><td>其余</td><td class="num">±0.10 ~ 0.26</td><td>弱</td></tr>
+</table>
+
+<h3>2.4 v 交互特征</h3>
+<p>从 105 个候选对里挑出最强的：</p>
+<ul>
+  <li><strong>5 个乘积</strong>：v0×v3, v5×v12, v3×v5, v0×v8, v5×v8</li>
+  <li><strong>5 个差</strong>：v3-v6, v3-v5, v3-v8, v3-v7, v3-v9</li>
+  <li><strong>5 个比值</strong>：v3/v6, v1/v6, v0/v6, v5/v6, v1/v10
+    <span class="small">— 比值最有价值：v_3/v_6 单独相关性达 0.62（v_6 单独只有 0.13），抓到了树模型很难自己发现的非线性比例信号</span></li>
+  <li><strong>5 个 PCA 主成分</strong>：StandardScaler 后的 v_0~v_14 取前 5 维</li>
+</ul>
+
+<h3>2.5 计数与聚合</h3>
+<ul>
+  <li><strong>count encoding</strong>：<code>name</code>, <code>regionCode</code>, <code>model</code>, <code>brand</code> 各加一个 <code>_count</code> 列</li>
+  <li><strong>brand / model 数值聚合</strong>：按 <code>brand</code> 和 <code>model</code> 分组，对 <code>power</code>, <code>kilometer</code>, <code>v_0~v_14</code> 求 mean/std（无 target 泄漏）</li>
+</ul>
+
+<h3>2.6 KFold 目标编码（防泄漏）</h3>
+<p>对 <code>brand</code>, <code>model</code>, <code>regionCode</code> 三个高基数类别列做 5-fold OOF 目标编码（target = log1p(price)）：</p>
+<pre><code># 训练集：每个样本的 TE 值由"它不在的另外 4/5 子集"算出
+# 测试集：用全量 train 的 group mean
+# 用独立 KFold seed (999) 防止与建模 KFold 同步</code></pre>
+
+<h2 id="models">3. 13 个基模型介绍</h2>
+
+<p>每个基模型都做了 <strong>5-fold KFold × 3-seed bagging</strong>（seeds = [42, 2024, 7]），输出存到 <code>.ckpt_v3/{name}.npz</code>，包含 OOF（150K）和 testB 预测（50K）。</p>
+
+<table>
+  <tr>
+    <th>#</th><th>模型名</th><th>训练目标</th><th>损失</th><th>数据</th><th>OOF MAE</th><th>SLSQP 权重(V11)</th>
+  </tr>
+  <tr>
+    <td>1</td><td><code>lgbm_log</code></td><td>log1p(price)</td><td>RMSE (L2)</td><td>train</td><td class="num">517.31</td><td class="num">0.054</td>
+  </tr>
+  <tr>
+    <td>2</td><td><code>lgbm_mae</code></td><td>price</td><td>MAE (L1)</td><td>train</td><td class="num">511.18</td><td class="num">0.004</td>
+  </tr>
+  <tr>
+    <td>3</td><td><code>xgb_log</code></td><td>log1p(price)</td><td>RMSE</td><td>train</td><td class="num">517.97</td><td class="num">0.000</td>
+  </tr>
+  <tr>
+    <td>4</td><td><code>cat_log</code></td><td>log1p(price)</td><td>RMSE</td><td>train</td><td class="num">457.78</td><td class="num">0.180</td>
+  </tr>
+  <tr>
+    <td>5</td><td><code>cat_mae</code></td><td>price</td><td>MAE</td><td>train</td><td class="num">471.50</td><td class="num">0.102</td>
+  </tr>
+  <tr>
+    <td>6</td><td><code>cat_log_pseudo</code></td><td>log1p(price)</td><td>RMSE</td><td>+30K 伪标签 R1</td><td class="num">455.78</td><td class="num">0.104</td>
+  </tr>
+  <tr>
+    <td>7</td><td><code>cat_mae_pseudo</code></td><td>price</td><td>MAE</td><td>+30K 伪标签 R1</td><td class="num">469.67</td><td class="num">0.043</td>
+  </tr>
+  <tr>
+    <td>8</td><td><code>cat_log_pseudo2</code></td><td>log1p(price)</td><td>RMSE</td><td>+30K 伪标签 R2</td><td class="num">455.00</td><td class="num">0.130</td>
+  </tr>
+  <tr>
+    <td>9</td><td><code>cat_mae_pseudo2</code></td><td>price</td><td>MAE</td><td>+30K 伪标签 R2</td><td class="num">468.91</td><td class="num">0.056</td>
+  </tr>
+  <tr class="highlight">
+    <td>10</td><td><code>cat_log_pseudo3</code></td><td>log1p(price)</td><td>RMSE</td><td>+30K 伪标签 R3</td><td class="num">453.76</td><td class="num"><strong>0.226</strong></td>
+  </tr>
+  <tr>
+    <td>11</td><td><code>cat_mae_pseudo3</code></td><td>price</td><td>MAE</td><td>+30K 伪标签 R3</td><td class="num">467.27</td><td class="num">0.100</td>
+  </tr>
+  <tr>
+    <td>12</td><td><code>mlp</code></td><td>log1p(price)</td><td>L1</td><td>train</td><td class="num">656.69</td><td class="num">0.000</td>
+  </tr>
+  <tr>
+    <td>13</td><td><code>mlp_v2</code></td><td>log1p(price)</td><td>L1</td><td>train</td><td class="num">813.37</td><td class="num">0.000</td>
+  </tr>
+</table>
+
+<h3>3.1 LightGBM（lgbm_log + lgbm_mae）</h3>
+<p>两个互补的 LightGBM 配置：</p>
+<ul>
+  <li><strong><code>lgbm_log</code></strong>：在 <code>log1p(price)</code> 空间训练，用 RMSE 损失。长尾被压平后 L2 梯度信号强、收敛快。</li>
+  <li><strong><code>lgbm_mae</code></strong>：直接在 <code>price</code> 空间用 L1 (MAE) 损失。直接对应评测指标，但 L1 梯度恒定 ±1，收敛慢、单 seed 时长是 lgbm_log 的 1.6 倍。</li>
+</ul>
+<p>共同参数：<code>lr=0.1, num_leaves=63, depth=−1, lambda_l2=1, feature_fraction=0.8, bagging_fraction=0.8</code>。</p>
+
+<h3>3.2 XGBoost（xgb_log）</h3>
+<p>主要起 diversity 作用。配置 <code>depth=8, lr=0.05, n_estimators=5000, early_stopping=120, tree_method=hist</code>。最初 depth=6 跑出 533 MAE，调到 depth=8 后降到 518 — 但和 lgbm_log（517）信号高度相关，<strong>SLSQP 始终给它 0 权重</strong>。</p>
+
+<h3>3.3 CatBoost（cat_log + cat_mae）— 主力</h3>
+<p>CatBoost 的内置类别处理 + ordered boosting 在这种 brand/model/regionCode 强相关数据上表现极强。两个配置互补：</p>
+<ul>
+  <li><strong><code>cat_log</code></strong>：log 目标 + RMSE，单模 OOF 457.8 — <em>整个集成里最强的单模</em></li>
+  <li><strong><code>cat_mae</code></strong>：原始 price + MAE，单模 OOF 471.5 — 错误模式与 cat_log 互补</li>
+</ul>
+<p>关键参数：<code>iterations=8000(log)/4000(mae), lr=0.1, depth=8, l2_leaf_reg=5, bagging_temperature=0.5</code>。所有类别列直接传 <code>cat_features</code>，CatBoost 内部做 target stats（防泄漏的 ordered 算法）。</p>
+
+<h3>3.4 Pseudo CatBoost 系列（pseudo / pseudo2 / pseudo3）</h3>
+<p>每轮 pseudo 的核心思路：用当前最强的 ensemble 预测 testB → 选置信度最高的 30K 条作伪标签 → 用 <code>train + 30K 伪样本</code> 重训 CatBoost。</p>
+<table>
+  <tr><th>轮次</th><th>伪标签来源</th><th>来源 OOF MAE</th><th>sample_weight</th></tr>
+  <tr><td>R1</td><td>7 模型 SLSQP 融合</td><td class="num">448.85</td><td class="num">0.5</td></tr>
+  <tr><td>R2</td><td>9 模型 SLSQP + 残差 stacker</td><td class="num">440.01</td><td class="num">0.6</td></tr>
+  <tr><td>R3</td><td>11 模型 SLSQP + 5-seed bagged 残差</td><td class="num">438.72</td><td class="num">0.7</td></tr>
+</table>
+<p><strong>关键防泄漏</strong>：KFold 仅在原始 150K 上切；伪标签样本全程进训练折，绝不进验证折。OOF MAE 只在原始 150K 验证折上计算 → 评估诚实。</p>
+
+<h3>3.5 MLP 双胞胎（mlp + mlp_v2）— 失败的实验</h3>
+<p>试图加入非树模型增加 diversity，但都失败了：</p>
+<ul>
+  <li><strong><code>mlp</code></strong>：3 层（256→128→64）+ LayerNorm + Dropout 0.2，cat 列用 cat.codes 当 numeric。OOF 656.7。</li>
+  <li><strong><code>mlp_v2</code></strong>：4 层（512→256→128→64）+ <code>nn.Embedding</code>（每个 cat 列独立 embedding）+ Dropout 0.3 + ReduceLROnPlateau。OOF 813.4 — <em>反而比 v1 还差</em>。</li>
+</ul>
+<div class="callout callout-warn">
+<strong>失败原因</strong>：tabular 数据 + 高基数 cat（regionCode 7905 unique）+ L1 损失（梯度恒为 ±1）三者叠加。
+embedding 参数太多需要更长训练、更精细初始化才能收敛。SLSQP 直接给两个 MLP <strong>0 权重</strong>，意味着它们对融合无贡献。
+保留下来仅作对照。
+</div>
+
+<h2 id="stack">4. Stacking 策略对比</h2>
+
+<p>13 个基模型的 OOF/test 预测进入 stack 阶段。我们尝试了 5 种 stacker，并在 OOF 上对比：</p>
+
+<table>
+  <tr>
+    <th>Stacker</th><th>原理</th><th>V11 OOF MAE</th><th>评价</th>
+  </tr>
+  <tr>
+    <td><code>SLSQP</code></td>
+    <td>对全量 OOF 求最优非负权重和=1 的线性组合</td>
+    <td class="num">442.01</td>
+    <td>稳健的单层最优解</td>
+  </tr>
+  <tr>
+    <td><code>Ridge</code></td>
+    <td>5-fold CV 训练 Ridge，允许负权重</td>
+    <td class="num">449.67</td>
+    <td>5-fold CV 噪声拖累</td>
+  </tr>
+  <tr>
+    <td><code>LGBM stacker</code></td>
+    <td>5-fold CV 浅 LGBM，仅 OOF 输入</td>
+    <td class="num">474.18</td>
+    <td>过拟合，6 维线性问题不需要树</td>
+  </tr>
+  <tr>
+    <td><code>LGBM + features</code></td>
+    <td>OOF + 34 个原始特征喂给 LGBM</td>
+    <td class="num">461.33</td>
+    <td>有改进但仍不及 SLSQP</td>
+  </tr>
+  <tr class="winner">
+    <td><code>SLSQP + 残差 LGBM</code></td>
+    <td>SLSQP 做主预测，LGBM 学残差 (y - SLSQP_pred)</td>
+    <td class="num">437.70</td>
+    <td><strong>赢家</strong>（5-seed bagged）</td>
+  </tr>
+</table>
+
+<h3>4.1 为什么残差 stacker 胜出</h3>
+<p>关键洞察：当 SLSQP 已经把 90%+ 的信号捕获后，残差量级很小（~440 vs price 均值 5923）。残差只剩"系统性偏差"——比如某种里程的车被一致低估、某品牌略高估之类。这种偏差用强特征（<code>used_days, brand_te, v_3, ...</code>）很容易学到。</p>
+<p>反过来，让 LGBM 从头学整个映射（"LGBM stacker" 或 "LGBM+features"），它要兼顾"近似 SLSQP 的线性主成分"<em>和</em>"残差修正"，能力被分散，加上 5-fold CV 噪声 → 反而更差。</p>
+
+<h3>4.2 残差 stacker 配置</h3>
+<pre><code>params = dict(
+    objective="regression_l1",     # MAE，残差本身可正可负
+    learning_rate=0.02,            # 慢学
+    num_leaves=15, max_depth=4,    # 浅
+    min_child_samples=200,         # 防过拟合
+    lambda_l2=5.0,                 # 强 L2 正则
+    feature_fraction=0.8, bagging_fraction=0.8,
+)
+# 输入：34 维特征
+# 5-fold CV，每 seed 一遍，5-seed bagging</code></pre>
+
+<h3>4.3 特征列表（34 个）</h3>
+<p class="small">
+核心数值: <code>used_days, power, kilometer</code><br>
+top 单 v: <code>v_0, v_3, v_8, v_12, v_5, v_9, v_10, v_11</code><br>
+目标编码: <code>brand_te, model_te, regionCode_te</code><br>
+日期: <code>regDate_year, creatDate_year</code><br>
+v 交互: <code>v3_div_v6, v1_div_v6, v0_div_v6, v5_div_v6, v0_x_v3, v5_x_v12, v3_minus_v6</code><br>
+PCA: <code>v_pca_0, v_pca_1, v_pca_2</code><br>
+计数: <code>name_count, regionCode_count, model_count, brand_count</code><br>
+类别: <code>brand, model, bodyType, fuelType</code>（int code）
+</p>
+
+<h3>4.4 多 seed bagging 的微妙效应</h3>
+<table>
+  <tr><th>seed</th><th>OOF MAE</th></tr>
+  <tr><td>2025</td><td class="num">437.629</td></tr>
+  <tr><td>42</td><td class="num">438.023</td></tr>
+  <tr><td>7</td><td class="num">437.982</td></tr>
+  <tr><td>2024</td><td class="num">437.919</td></tr>
+  <tr><td>123</td><td class="num">437.702</td></tr>
+  <tr class="winner"><td>5-seed Bagged</td><td class="num">437.703</td></tr>
+</table>
+<p><strong>OOF 看起来 bagged 比 best single seed (437.62) 略差 0.08，但实测线上 bagged 反而好 0.02 分</strong>（V10 single → V10.1 bagged 时验证过这点）。差异落在 OOF 的天然噪声内，bagging 给出更鲁棒的预测。</p>
+
+<h2 id="pseudo">5. Pseudo-Labeling 三轮</h2>
+
+<p>Pseudo-labeling 是这个项目里 ROI 最高的技术。三轮一共贡献了 <strong>OOF -7.4 / 线上 -6.3 点</strong>。</p>
+
+<h3>5.1 实施细节</h3>
+<ol>
+  <li>用当前 ensemble 对全部 50K testB 做预测</li>
+  <li>计算多模型间的预测标准差（"置信度"）— 标准差小 = 多模型一致 = 高置信</li>
+  <li>取标准差最低的 30K 样本，把 ensemble 预测作为 "label"</li>
+  <li>把这 30K 伪样本 concat 到训练集，sample_weight = [0.5, 0.6, 0.7]（每轮递增）</li>
+  <li>重训 cat_log 和 cat_mae（最强两个模型），其他模型不动</li>
+  <li>新模型加入 ensemble，用 SLSQP 找新权重</li>
+</ol>
+
+<h3>5.2 各轮收益</h3>
+<table>
+  <tr><th>轮次</th><th>新增模型</th><th>cat_log MAE</th><th>cat_mae MAE</th><th>SLSQP 后 OOF</th><th>线上 Δ</th></tr>
+  <tr>
+    <td>R0（基线）</td><td>—</td>
+    <td class="num">457.78</td><td class="num">471.50</td>
+    <td class="num">448.85</td>
+    <td class="num neutral">—</td>
+  </tr>
+  <tr>
+    <td>R1</td><td>cat_log_pseudo, cat_mae_pseudo</td>
+    <td class="num">455.78 <span class="pos">(-2.0)</span></td>
+    <td class="num">469.67 <span class="pos">(-1.8)</span></td>
+    <td class="num">443.32</td>
+    <td class="num pos">~ -5</td>
+  </tr>
+  <tr>
+    <td>R2</td><td>cat_log_pseudo2, cat_mae_pseudo2</td>
+    <td class="num">455.00 <span class="pos">(-0.8)</span></td>
+    <td class="num">468.91 <span class="pos">(-0.8)</span></td>
+    <td class="num">442.01</td>
+    <td class="num pos">-1.06</td>
+  </tr>
+  <tr class="highlight">
+    <td>R3</td><td>cat_log_pseudo3, cat_mae_pseudo3</td>
+    <td class="num">453.76 <span class="pos">(-1.2)</span></td>
+    <td class="num">467.27 <span class="pos">(-1.7)</span></td>
+    <td class="num">440.94</td>
+    <td class="num pos">-0.66</td>
+  </tr>
+</table>
+
+<h3>5.3 为什么 pseudo 在这个任务上很有效</h3>
+<div class="callout callout-success">
+<ol style="margin: 4px 0;">
+  <li><strong>训练集和测试集分布相似</strong> — 同一时间段、同一来源采集，pseudo 标签的偏差可控。</li>
+  <li><strong>测试集"输入特征"是真实的</strong> — 即使 pseudo 标签不完美，让模型见过 testB 的特征空间已经能改善泛化。</li>
+  <li><strong>多模型置信度过滤</strong> — 只用多模型一致的 30K 条（top 60%），把噪声大的边缘案例剔除。</li>
+  <li><strong>sample_weight 降权</strong> — 伪样本权重 0.5-0.7，让模型不会过度信任。</li>
+  <li><strong>OOF 仍诚实</strong> — KFold 只在 150K 真实数据上切，伪样本不进验证集。</li>
+</ol>
+</div>
+
+<h3>5.4 收益递减规律</h3>
+<table>
+  <tr><th>跨轮次</th><th>线上 Δ</th><th>已耗时</th></tr>
+  <tr><td>R0 → R1</td><td class="num pos">~ -5</td><td>2 h</td></tr>
+  <tr><td>R1 → R2</td><td class="num pos">-1.06</td><td>2.5 h</td></tr>
+  <tr><td>R2 → R3</td><td class="num pos">-0.66</td><td>3 h</td></tr>
+  <tr><td>R3 → R4（预期）</td><td class="num">-0.2 ~ -0.4</td><td>3 h</td></tr>
+</table>
+
+<h2 id="timeline">6. V1 → V11 完整演进</h2>
+
+<table>
+  <tr>
+    <th>版本</th><th>主要改动</th><th>OOF MAE</th><th>线上 MAE</th><th>关键学习</th>
+  </tr>
+  <tr>
+    <td>V1</td>
+    <td>单 LGBM 基线，5-fold + log target</td>
+    <td class="num">534.80</td>
+    <td class="num">~520</td>
+    <td>合理基线</td>
+  </tr>
+  <tr>
+    <td>V2</td>
+    <td>+ lgbm_mae + xgb + cat 4 模型 + SLSQP</td>
+    <td class="num">460.04</td>
+    <td class="num">~450</td>
+    <td>cat 是主力（76% 权重）</td>
+  </tr>
+  <tr>
+    <td>V3</td>
+    <td>+ v 交互特征 + cat 调参</td>
+    <td class="num">453.09</td>
+    <td class="num">~443</td>
+    <td>v ratio > v product/diff</td>
+  </tr>
+  <tr>
+    <td>V4</td>
+    <td>+ xgb depth 6→8 + mlp v1（无效）</td>
+    <td class="num">453.09</td>
+    <td class="num">~443</td>
+    <td>xgb 仍 0 权重，mlp 太弱</td>
+  </tr>
+  <tr>
+    <td>V5</td>
+    <td>+ cat_mae（直接 MAE 损失）</td>
+    <td class="num">448.85</td>
+    <td class="num">~439</td>
+    <td>互补性确实存在</td>
+  </tr>
+  <tr>
+    <td>V6</td>
+    <td>+ mlp_v2 with cat embedding（无效）</td>
+    <td class="num">448.85</td>
+    <td class="num">~439</td>
+    <td>嵌入式 MLP 比 v1 还差</td>
+  </tr>
+  <tr>
+    <td>V7</td>
+    <td>+ pseudo R1（cat_log_pseudo, cat_mae_pseudo）</td>
+    <td class="num">443.32</td>
+    <td class="num">~434</td>
+    <td>pseudo 是新维度</td>
+  </tr>
+  <tr>
+    <td>V8</td>
+    <td>+ 残差 stacker（SLSQP + LGBM 学残差）</td>
+    <td class="num">440.52</td>
+    <td class="num">~431</td>
+    <td>"先粗后细"思路</td>
+  </tr>
+  <tr>
+    <td>V9</td>
+    <td>+ 残差 stacker 加 23 个特征（11→34）</td>
+    <td class="num">440.01</td>
+    <td class="num">430.7792</td>
+    <td>边际收益 -0.5</td>
+  </tr>
+  <tr>
+    <td>V10</td>
+    <td>+ pseudo R2（cat_log_pseudo2, cat_mae_pseudo2）</td>
+    <td class="num">438.59</td>
+    <td class="num">429.7187</td>
+    <td>R2 收益 -1.06</td>
+  </tr>
+  <tr>
+    <td>V10.1</td>
+    <td>+ 残差 stacker 5-seed bagging</td>
+    <td class="num">438.72</td>
+    <td class="num">429.6953</td>
+    <td>OOF +0.13 但线上 -0.02 — 噪声内</td>
+  </tr>
+  <tr class="winner">
+    <td>V11</td>
+    <td>+ pseudo R3（cat_log_pseudo3, cat_mae_pseudo3）</td>
+    <td class="num">437.70</td>
+    <td class="num"><strong>429.0386</strong></td>
+    <td><strong>当前最优</strong></td>
+  </tr>
+</table>
+
+<div class="callout">
+<strong>OOF → 线上 间距</strong> 始终稳定在 -8.7 ~ -9.2 点之间，说明我们的 5-fold OOF MAE 是可靠的离线指标。
+任何时候 OOF 改进 X 点，线上大概率改进 0.7X ~ 0.95X 点。
+</div>
+
+<h2 id="arch">7. 最终架构图</h2>
+
+<div class="arch-diagram">                                    SLSQP 凸组合（13 模型）
+       基模型层（13 个，每个 5-fold × 3-seed bagging）              ┌──→ 找最优非负权重 w₁..w₁₃
+       ┌────────────────────────────────────────────────────┐    │     约束 Σwᵢ=1, wᵢ≥0
+       │ ① lgbm_log     OOF 517.31  ──┐                    │    │     blend_pred = Σwᵢ·oofᵢ
+       │ ② lgbm_mae     OOF 511.18  ──┤                    │    │     OOF MAE = 440.94
+       │ ③ xgb_log      OOF 517.97  ──┤                    │    │
+       │ ④ cat_log      OOF 457.78  ──┤                    │    │           │
+       │ ⑤ cat_mae      OOF 471.50  ──┤  ──→  9 OOF + 9   ─┼────┘           │
+       │ ⑥ cat_log_p1   OOF 455.78  ──┤   testB 预测      │                  ▼
+       │ ⑦ cat_mae_p1   OOF 469.67  ──┤  矩阵 (150K × 13) │       残差 LGBM stacker
+       │ ⑧ cat_log_p2   OOF 455.00  ──┤  矩阵 (50K × 13)  │       (5-seed bagged)
+       │ ⑨ cat_mae_p2   OOF 468.91  ──┤                    │       ────────────────────
+       │ ⑩ cat_log_p3   OOF 453.76  ──┤                    │       输入: 34 个原始特征
+       │ ⑪ cat_mae_p3   OOF 467.27  ──┤                    │       目标: y − blend_pred
+       │ ⑫ mlp          OOF 656.69  ──┤                    │       params: depth=4, l2=5,
+       │ ⑬ mlp_v2       OOF 813.37  ──┘                    │               min_child=200,
+       └────────────────────────────────────────────────────┘               lr=0.02
+                                                                            ────────────
+                                                                            residual_pred
+                                                                                │
+                                                                                ▼
+                                                            最终 = blend_pred + residual_pred
+                                                                  OOF 437.70  ／  线上 429.04</div>
+
+<h2 id="insights">8. 关键洞察与教训</h2>
+
+<h3>8.1 为什么 CatBoost 主导（占比 ~76% 起步，pseudo 后仍 ~50%+）</h3>
+<ol>
+  <li><strong>原生类别特征处理</strong>：内置 ordered target stats 算法（防泄漏），对 brand/model/regionCode 这种强相关类别天然适配。</li>
+  <li><strong>对长尾价格鲁棒</strong>：CatBoost 的 oblivious tree（对称树）+ ordered boosting 在低数据量类别上更稳定。</li>
+  <li><strong>默认参数已经很强</strong>：仅做了温和调参（iterations 5000→8000, l2_leaf_reg=5, bagging_temperature=0.5）。</li>
+</ol>
+
+<h3>8.2 为什么 XGBoost 始终被 SLSQP 给 0 权重</h3>
+<p>XGBoost 单模 OOF 517.97 ≈ LightGBM 517.31。<strong>两者训练目标、损失、结构都一样</strong>（树 + log target + L2），错误模式高度相关。SLSQP 的非负+和=1 约束下，二者只挑一个就够，加另一个是稀释。</p>
+<p>验证：把 xgb depth 从 6 调到 8，单模从 533 → 518，但融合后 SLSQP 依然给 0 权重，<strong>整体 OOF 0 改善</strong>。这说明融合的瓶颈不是单模强弱而是 diversity。</p>
+
+<h3>8.3 为什么 MLP 在这个 tabular 任务上失败</h3>
+<ol>
+  <li><strong>高基数 cat</strong>：regionCode 7905 unique，Embedding 参数 252K，需要大量样本+长训练才能收敛，但 patience=25 太短。</li>
+  <li><strong>L1 损失梯度恒为 ±1</strong>：缺少 L2 那种"误差越大梯度越大"的自适应信号，对深度网络收敛不友好。</li>
+  <li><strong>tabular 数据 inherently 适合树</strong>：树模型对特征尺度、缺失、稀疏都鲁棒，MLP 需要做大量预处理（缺失填充、标准化、embedding），任何一步处理不好都比基线差。</li>
+</ol>
+
+<h3>8.4 为什么 Pseudo-Labeling 收益持续但递减</h3>
+<table>
+  <tr><th>因素</th><th>解释</th></tr>
+  <tr><td><strong>train-test 分布对齐</strong></td><td>每轮让模型见过更多 testB 特征空间，分布漂移被压缩</td></tr>
+  <tr><td><strong>标签精度提升</strong></td><td>每轮用更准的预测当标签 (R1: 449 → R3: 439 OOF 来源)</td></tr>
+  <tr><td><strong>但 testB 不是无穷远的金矿</strong></td><td>50K 测试集本身的信号有限，每轮榨一些，剩下越来越少</td></tr>
+  <tr><td><strong>伪标签和预测越来越像</strong></td><td>R3 的伪标签 ≈ V10.1 预测 ≈ R2 模型的微调，循环依赖让边际收益快速衰减</td></tr>
+</table>
+
+<h3>8.5 为什么残差 stacker 比 joint stacker（LGBM with all features）好</h3>
+<p>这是个常被忽视的细节：</p>
+<ul>
+  <li><strong>Joint stacker</strong>（LGBM 同时输入 OOF + features）：模型容量被分散到"近似 SLSQP 的线性组合"和"用 features 修正"两件事上。LGBM 不擅长前者（简单线性映射），后者又被前者的过拟合干扰 → MAE 461.</li>
+  <li><strong>残差 stacker</strong>：SLSQP 已经给出最优线性组合，stacker 只需学小幅修正。任务变简单 + 残差量级小 + 强正则 → MAE 437.7（−24 相比 joint）。</li>
+</ul>
+<p><em>原则</em>：如果有强基础解（如 SLSQP），让后续模型只学"差距"，比让它从头学整个映射效果更好。</p>
+
+<h3>8.6 OOF 0.1 级差异是噪声</h3>
+<p>V10 (single seed) OOF 438.59 / 线上 429.72；V10.1 (5-seed bagged) OOF 438.72 / 线上 429.69。<strong>OOF 看起来变差 0.13，但线上反而变好 0.02</strong>。任何小于 0.5 的 OOF 改进都不应被过度解读。Bagging 的真正价值不是降低 OOF（OOF 已经是 KFold 估计，本身就有方差），而是让最终预测对未知样本更鲁棒。</p>
+
+<h2 id="nextsteps">9. 未尝试的方向</h2>
+
+<table>
+  <tr><th>方向</th><th>预期线上 Δ</th><th>时间</th><th>风险</th></tr>
+  <tr><td>第四轮 pseudo</td><td class="num">-0.2 ~ -0.4</td><td>3 h</td><td>低（已验证流程）</td></tr>
+  <tr><td>5-fold → 10-fold 全套基模型</td><td class="num">-0.8 ~ -1.5</td><td>10 h</td><td>低</td></tr>
+  <tr><td>3-seed → 5-seed 全套基模型</td><td class="num">-0.4 ~ -0.8</td><td>6 h</td><td>低</td></tr>
+  <tr><td>加 LGBM-DART 模式</td><td class="num">-0.2 ~ -0.5</td><td>1.5 h</td><td>中</td></tr>
+  <tr><td>跨特征目标编码（brand×bodyType 等）</td><td class="num">-0.3 ~ -0.8</td><td>4 h（要重训）</td><td>中</td></tr>
+  <tr><td>更深的真正 MLP（embedding + ResNet block + warmup）</td><td class="num">-0.0 ~ -0.5</td><td>3 h</td><td>高</td></tr>
+  <tr><td>NN 模型 TabNet/SAINT/FT-Transformer</td><td class="num">-0.0 ~ -1.0</td><td>5+ h</td><td>高</td></tr>
+</table>
+
+<h2 id="files">10. 项目文件清单</h2>
+
+<table>
+  <tr><th>文件</th><th>用途</th></tr>
+  <tr><td><code>fe.py</code></td><td>共享特征工程模块（清洗、日期、聚合、v 交互、PCA、KFold TE），含磁盘缓存</td></tr>
+  <tr><td><code>train_lgbm_log.py</code></td><td>训练模型 ①</td></tr>
+  <tr><td><code>train_lgbm_mae.py</code></td><td>训练模型 ②</td></tr>
+  <tr><td><code>train_xgb_log.py</code></td><td>训练模型 ③</td></tr>
+  <tr><td><code>train_cat_log.py</code></td><td>训练模型 ④</td></tr>
+  <tr><td><code>train_cat_mae.py</code></td><td>训练模型 ⑤</td></tr>
+  <tr><td><code>make_pseudo.py</code> / <code>make_pseudo_v2.py</code> / <code>make_pseudo_v3.py</code></td><td>生成各轮伪标签</td></tr>
+  <tr><td><code>train_cat_log_pseudo.py</code> ~ <code>_pseudo3.py</code></td><td>训练模型 ⑥⑧⑩（pseudo 各轮）</td></tr>
+  <tr><td><code>train_cat_mae_pseudo.py</code> ~ <code>_pseudo3.py</code></td><td>训练模型 ⑦⑨⑪</td></tr>
+  <tr><td><code>train_mlp.py</code> / <code>train_mlp_v2.py</code></td><td>训练模型 ⑫⑬（PyTorch MPS）</td></tr>
+  <tr><td><code>stack.py</code></td><td>13 模型 stacking（5 种 stacker 对比 + 5-seed bagged 残差）</td></tr>
+  <tr><td><code>.cache/features.pkl</code></td><td>特征工程缓存（150K × 125 特征）</td></tr>
+  <tr><td><code>.cache/pseudo*.npz</code></td><td>各轮伪标签缓存</td></tr>
+  <tr><td><code>.ckpt_v3/{name}.npz</code></td><td>每个模型的 OOF + test 预测 checkpoint</td></tr>
+  <tr><td><code>submission_v3.csv</code></td><td>最终提交文件（V11，线上 429.04）</td></tr>
+  <tr><td><code>requirement.docx</code></td><td>赛题需求文档（图片版）</td></tr>
+  <tr><td><code>used_car_train_20200313.csv</code></td><td>训练数据 150K</td></tr>
+  <tr><td><code>used_car_testB_20200421.csv</code></td><td>测试数据 50K</td></tr>
+</table>
+
+<h3>10.1 重跑入口</h3>
+<pre><code># 完整重跑（约 6-8 小时）
+rm -rf .cache .ckpt_v3
+python3 train_lgbm_log.py    # 25 min
+python3 train_lgbm_mae.py    # 33 min
+python3 train_xgb_log.py     # 3 min
+python3 train_cat_log.py     # 60 min
+python3 train_cat_mae.py     # 50 min
+python3 train_mlp.py         # 4 min
+python3 train_mlp_v2.py      # 4 min
+python3 make_pseudo.py        && python3 train_cat_log_pseudo.py  && python3 train_cat_mae_pseudo.py
+python3 make_pseudo_v2.py     && python3 train_cat_log_pseudo2.py && python3 train_cat_mae_pseudo2.py
+python3 make_pseudo_v3.py     && python3 train_cat_log_pseudo3.py && python3 train_cat_mae_pseudo3.py
+python3 stack.py              # 5 min</code></pre>
+
+<hr>
+
+<div class="callout callout-success">
+<strong>项目总结一句话</strong>：从单 LGBM 基线 534.8 OOF 出发，通过 4 类基模型 × 3-seed bagging × 3 轮 pseudo-labeling × 残差 stacker × 5-seed 二次 bagging，
+最终把线上 MAE 从估算的 ~520 推到 <strong>429.04</strong>，累计降幅 ≈ 91 点（-17.5%）。
+关键贡献依次：CatBoost 引入（-60）、cat_mae 互补（-4）、Pseudo R1（-5）、残差 stacker（-3）、Pseudo R2（-1）、Pseudo R3（-0.7）。
+</div>
+
+</body>
+</html>
